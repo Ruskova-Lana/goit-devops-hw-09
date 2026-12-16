@@ -1,0 +1,6 @@
+apiVersion: v2
+name: django-app
+description: Django-застосунок (тема 4) для розгортання в Amazon EKS
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

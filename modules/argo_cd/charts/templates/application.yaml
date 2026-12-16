@@ -1,0 +1,41 @@
+{{- range .Values.applications }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ .name }}
+  namespace: {{ $.Release.Namespace }}
+  # Разом з Application видаляються і ресурси застосунку
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: {{ .project | default "default" }}
+  source:
+    repoURL: {{ .repoURL }}
+    targetRevision: {{ .targetRevision }}
+    path: {{ .path }}
+    helm:
+      releaseName: {{ .name }}
+      valueFiles:
+        - values.yaml
+      {{- with .parameters }}
+      parameters:
+        {{- range . }}
+        - name: {{ .name | quote }}
+          value: {{ .value | quote }}
+        {{- end }}
+      {{- end }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ .namespace }}
+  syncPolicy:
+    automated:
+      prune: true    # видаляти з кластера те, що зникло з Git
+      selfHeal: true # повертати ручні зміни до стану з Git
+    retry:
+      limit: 5
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
+{{- end }}

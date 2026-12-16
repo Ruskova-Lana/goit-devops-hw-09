@@ -1,0 +1,107 @@
+# Шаблон values для чарта jenkins/jenkins: значення підставляє Terraform (templatefile).
+# Подвійний знак долара екранує вирази, які має розкрити вже сам Jenkins (JCasC, секрети).
+controller:
+  serviceType: LoadBalancer
+  servicePort: 80
+  loadBalancerSourceRanges: ${allowed_cidrs}
+
+  # Збірки виконуються лише на Kubernetes-агентах
+  numExecutors: 0
+
+  resources:
+    requests:
+      cpu: 250m
+      memory: 1Gi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+  javaOpts: "-XX:MaxRAMPercentage=60"
+
+  # Базові плагіни (kubernetes, workflow-aggregator, git, configuration-as-code) додає сам чарт
+  additionalPlugins:
+    - job-dsl:3759.v91c1108cc4dd
+    - credentials-binding:728.v902a_273b_8947
+    - pipeline-stage-view:2.41
+
+  # Монтує ключі Secret, щоб JCasC міг їх прочитати
+  additionalExistingSecrets:
+    - name: ${github_secret_name}
+      keyName: username
+    - name: ${github_secret_name}
+      keyName: token
+
+  JCasC:
+    configScripts:
+      # Змінні, доступні в Jenkinsfile
+      global-env: |
+        jenkins:
+          globalNodeProperties:
+            - envVars:
+                env:
+                  - key: AWS_REGION
+                    value: "${aws_region}"
+                  - key: ECR_REPOSITORY_URL
+                    value: "${ecr_repository_url}"
+                  - key: APP_REPO_URL
+                    value: "${app_repo_url}"
+                  - key: APP_REPO_BRANCH
+                    value: "${app_repo_branch}"
+                  - key: GITOPS_REPO_URL
+                    value: "${gitops_repo_url}"
+                  - key: GITOPS_REPO_BRANCH
+                    value: "${gitops_repo_branch}"
+
+      github-credentials: |
+        credentials:
+          system:
+            domainCredentials:
+              - credentials:
+                  - usernamePassword:
+                      scope: GLOBAL
+                      id: github-token
+                      description: GitHub token (push у GitOps-репозиторій)
+                      username: "$${${github_secret_name}-username}"
+                      password: "$${${github_secret_name}-token}"
+
+      # Pipeline job створюється автоматично; Jenkinsfile береться з GitOps-репозиторію
+      pipeline-job: |
+        jobs:
+          - script: |
+              pipelineJob('django-app-ci') {
+                description('Kaniko build -> ECR -> оновлення тегу в Helm-чарті')
+                logRotator { numToKeep(20) }
+                properties {
+                  pipelineTriggers {
+                    triggers {
+                      pollSCM { scmpoll_spec('H/5 * * * *') }
+                    }
+                  }
+                }
+                definition {
+                  cpsScm {
+                    lightweight(true)
+                    scriptPath('Jenkinsfile')
+                    scm {
+                      git {
+                        remote {
+                          url('${gitops_repo_url}')
+                          credentials('github-token')
+                        }
+                        branch('*/${gitops_repo_branch}')
+                      }
+                    }
+                  }
+                }
+              }
+
+# ServiceAccount агентів з IAM-роллю (IRSA) для push в ECR
+serviceAccountAgent:
+  create: true
+  name: ${agent_service_account}
+  annotations:
+    eks.amazonaws.com/role-arn: ${agent_role_arn}
+
+persistence:
+  enabled: true
+  storageClass: ${storage_class}
+  size: ${storage_size}

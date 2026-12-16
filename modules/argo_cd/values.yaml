@@ -1,0 +1,39 @@
+# Values для чарта argo/argo-cd
+configs:
+  cm:
+    # Як часто Argo CD перевіряє Git на зміни
+    timeout.reconciliation: 60s
+
+server:
+  service:
+    type: LoadBalancer
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+
+controller:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 384Mi
+
+repoServer:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+
+redis:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+
+# Не потрібні в цьому проєкті: SSO, сповіщення, ApplicationSet
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  replicas: 0

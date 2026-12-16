@@ -1,0 +1,19 @@
+# Значення передає Terraform (modules/argo_cd/argo_cd.tf). Формат:
+#
+# applications:
+#   - name: django-app
+#     namespace: django-app          # куди розгортати
+#     repoURL: https://github.com/<user>/<repo>.git
+#     targetRevision: main
+#     path: charts/django-app
+#     parameters:                    # перевизначення values чарта
+#       - name: image.repository
+#         value: <account>.dkr.ecr.<region>.amazonaws.com/<repo>
+applications: []
+
+# repositories:
+#   - name: gitops-repo
+#     url: https://github.com/<user>/<repo>.git
+#     username: ""                   # username/password — лише для приватних
+#     password: ""
+repositories: []

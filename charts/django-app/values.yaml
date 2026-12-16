@@ -1,0 +1,74 @@
+# ---------------------------------------------------------------------
+# Образ Django з ECR
+#   repository — передає Argo CD Application (параметр image.repository,
+#                значення береться з Terraform-модуля ecr);
+#   tag        — автоматично оновлює Jenkins після кожної збірки (див. Jenkinsfile).
+#                "latest" — лише заглушка до першого запуску pipeline.
+# ---------------------------------------------------------------------
+image:
+  repository: django-app
+  tag: "latest"
+  pullPolicy: IfNotPresent
+
+# Кількість реплік, якщо autoscaling вимкнено
+replicaCount: 2
+
+containerPort: 8000
+
+# ---------------------------------------------------------------------
+# Service — LoadBalancer для зовнішнього доступу
+# ---------------------------------------------------------------------
+service:
+  type: LoadBalancer
+  port: 80
+  annotations: {}
+
+# ---------------------------------------------------------------------
+# ConfigMap — змінні середовища, перенесені з теми 4 (.env / docker-compose)
+# Підключаються в контейнер через envFrom.
+# POSTGRES_HOST, якщо порожній і postgresql.enabled=true, автоматично
+# дорівнює імені сервісу PostgreSQL з цього чарту.
+# ---------------------------------------------------------------------
+config:
+  POSTGRES_DB: django_db
+  POSTGRES_USER: django_user
+  POSTGRES_PASSWORD: django_password
+  POSTGRES_HOST: ""
+  POSTGRES_PORT: "5432"
+  DJANGO_DEBUG: "1"
+  DJANGO_SECRET_KEY: change-me
+
+# ---------------------------------------------------------------------
+# HPA — від 2 до 6 подів при навантаженні CPU > 70%
+# ---------------------------------------------------------------------
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+# Requests обов'язкові: HPA рахує % використання CPU саме від requests
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+# ---------------------------------------------------------------------
+# PostgreSQL для застосунку (як сервіс db у docker-compose з теми 4).
+# Дані зберігаються в emptyDir — лише для навчального стенду.
+# Щоб підключитись до зовнішньої БД (напр. RDS): postgresql.enabled=false
+# і config.POSTGRES_HOST=<адреса БД>.
+# ---------------------------------------------------------------------
+postgresql:
+  enabled: true
+  image: postgres:16-alpine
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi

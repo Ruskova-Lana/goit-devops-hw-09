@@ -1,0 +1,7 @@
+Django-застосунок розгорнуто.
+
+Зовнішня адреса LoadBalancer (з'являється за 1-3 хв):
+  kubectl get svc {{ include "django-app.fullname" . }} --namespace {{ .Release.Namespace }} -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
+
+Стан автоскейлера:
+  kubectl get hpa {{ include "django-app.fullname" . }} --namespace {{ .Release.Namespace }}

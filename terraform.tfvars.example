@@ -1,0 +1,9 @@
+# Скопіюйте у terraform.tfvars (він у .gitignore) і заповніть.
+github_username = "Ruskova-Lana"
+github_token    = "github_pat_..."
+
+# Рекомендовано: дозволити доступ до Jenkins і Argo CD лише зі своєї IP-адреси
+# admin_allowed_cidrs = ["203.0.113.10/32"]
+
+# Якщо репозиторій goit-devops-hw-09 приватний
+# gitops_repo_private = true
